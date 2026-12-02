@@ -17,11 +17,30 @@ LINE = (
 OUTPUT_DIR = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
 
 
+def validate(line: str) -> None:
+    """Enforce the brief's one-line contract before anything is written.
+
+    The pitch must be 1..199 characters, a single line with no stray
+    whitespace and no double spaces, and at most two sentences.
+    """
+    if not 1 <= len(line) <= 199:
+        raise ValueError(f"entry must be 1..199 characters, got {len(line)}")
+    if "\n" in line or "\r" in line:
+        raise ValueError("entry must be a single line")
+    if line != line.strip():
+        raise ValueError("entry must not carry stray whitespace")
+    if "  " in line:
+        raise ValueError("entry must not contain double spaces")
+    sentences = 0
+    for i, ch in enumerate(line):
+        if ch in ".!?" and (i == len(line) - 1 or line[i + 1] == " "):
+            sentences += 1
+    if sentences > 2:
+        raise ValueError(f"entry must be at most two sentences, got {sentences}")
+
+
 def main() -> None:
-    # The scorer accepts 1..199 characters, and the entry must stay one line.
-    assert 1 <= len(LINE) <= 199, len(LINE)
-    assert "\n" not in LINE, "entry must be a single line"
-    assert LINE == LINE.strip(), "entry must not carry stray whitespace"
+    validate(LINE)
     os.makedirs(OUTPUT_DIR, exist_ok=True)
     path = os.path.join(OUTPUT_DIR, "entry.txt")
     with open(path, "w", encoding="utf-8") as f:
